@@ -1,0 +1,167 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: text
+    description: Text analysis operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /analyze:
+    post:
+      operationId: analyzeText
+      tags: [text]
+      summary: Analyze text
+      description: Receives text and returns detailed statistics including word count, sentence count, top words, reading time, and more
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TextInput"
+      responses:
+        "200":
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TextAnalysis"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /history:
+    get:
+      operationId: getHistory
+      tags: [text]
+      summary: Get analysis history
+      description: Returns the last 10 text analyses performed in this session
+      responses:
+        "200":
+          description: List of recent analyses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoryEntry"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    TextInput:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          minLength: 1
+          description: The text to analyze
+    WordFrequency:
+      type: object
+      required:
+        - word
+        - count
+      properties:
+        word:
+          type: string
+        count:
+          type: integer
+    TextAnalysis:
+      type: object
+      required:
+        - charCount
+        - charCountNoSpaces
+        - wordCount
+        - sentenceCount
+        - paragraphCount
+        - avgWordsPerSentence
+        - readingTimeSeconds
+        - topWords
+        - longestWord
+        - uniqueWordCount
+      properties:
+        charCount:
+          type: integer
+          description: Total number of characters including spaces
+        charCountNoSpaces:
+          type: integer
+          description: Total number of characters excluding spaces
+        wordCount:
+          type: integer
+          description: Total number of words
+        sentenceCount:
+          type: integer
+          description: Total number of sentences
+        paragraphCount:
+          type: integer
+          description: Total number of paragraphs
+        avgWordsPerSentence:
+          type: number
+          description: Average number of words per sentence
+        readingTimeSeconds:
+          type: integer
+          description: Estimated reading time in seconds (at 200 wpm)
+        topWords:
+          type: array
+          items:
+            $ref: "#/components/schemas/WordFrequency"
+          description: Top 5 most frequent words (excluding stopwords)
+        longestWord:
+          type: string
+          description: The longest word found in the text
+        uniqueWordCount:
+          type: integer
+          description: Number of unique words
+    HistoryEntry:
+      type: object
+      required:
+        - id
+        - preview
+        - wordCount
+        - analyzedAt
+      properties:
+        id:
+          type: string
+        preview:
+          type: string
+          description: First 80 chars of the analyzed text
+        wordCount:
+          type: integer
+        analyzedAt:
+          type: string
+          description: ISO timestamp of when the analysis was done
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
